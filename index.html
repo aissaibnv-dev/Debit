@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Debiti</title><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Debiti">
+<style>
+:root{--bg:#f4f4f6;--card:#fff;--fg:#1c1c1e;--mut:#6e6e73;--line:#e6e6ea;--acc:#0a7aff;--ok:#1f9d63;--warn:#c98200;--bad:#d93a3f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--mut:#98989f;--line:#2c2c2e;--acc:#4da3ff;--ok:#3ecf8e;--warn:#f0b429;--bad:#ff6369;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--mut:#98989f;--line:#2c2c2e;--acc:#4da3ff;--ok:#3ecf8e;--warn:#f0b429;--bad:#ff6369;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{background:var(--bg);color:var(--fg);margin:0;font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:4px 0 14px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:18px 2px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.big{font-size:32px;font-weight:650;letter-spacing:-.02em}.mut{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid .card{margin:0}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--acc)}
+.pill{font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item{cursor:pointer}.item .n{font-weight:600}.note{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:var(--acc);color:#fff}button.g{background:transparent;color:var(--acc);border:1px solid var(--line)}button.d{background:transparent;color:var(--bad)}
+input{font:inherit;width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}input[type=checkbox]{width:auto}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+#sheet{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;display:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.rw{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.rw:first-child{border-top:0}.rw .l{flex:1}
+details summary{cursor:pointer;color:var(--mut);padding:6px 0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+#bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg);display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);font-weight:650;font-size:18px}
+#bar button{background:transparent;color:var(--fg);border:1px solid var(--line);width:40px;height:40px;padding:0;display:grid;place-items:center}
+h2{scroll-margin-top:64px}
+#drawer{position:fixed;inset:0;z-index:9;visibility:hidden;transition:visibility .2s}#drawer.on{visibility:visible}
+#drawer .bk{position:absolute;inset:0;background:rgba(0,0,0,.4);opacity:0;transition:opacity .2s}
+#drawer nav{position:absolute;top:0;bottom:0;left:0;width:78%;max-width:300px;box-sizing:border-box;background:var(--card);padding:calc(env(safe-area-inset-top,0px) + 16px) 8px calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-100%);transition:transform .2s;overflow:auto}
+#drawer.on .bk{opacity:1}#drawer.on nav{transform:none}
+nav .t{font-weight:650;font-size:20px;padding:4px 12px 12px}
+nav button.m{display:block;width:100%;text-align:left;background:transparent;color:var(--fg);padding:12px;border-radius:10px;font-size:16px}
+nav hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+</style></head><body>
+<input type="file" id="impf" accept=".json,application/json" hidden><header id="bar"><button data-a="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>Debiti</header>
+<div id="drawer"><div class="bk" data-a="closem"></div><nav><div class="t">Debiti</div>
+<button class="m" data-a="gotop">Panoramica</button><button class="m" data-a="gop">Prossime rate</button><button class="m" data-a="god">Tutti i debiti</button><button class="m" data-a="add">+ Nuovo debito</button><hr>
+<button class="m" data-a="exp">Esporta backup JSON</button><button class="m" data-a="imp">Importa backup JSON</button><button class="m" data-a="reset">Cancella tutti i dati</button><hr>
+<button class="m" data-a="theme">Tema chiaro / scuro</button></nav></div>
+<main id="app"></main><div id="sheet"><main id="det"></main></div>
+<script>
+const SEED={"income":0,"debts":[]};
+try{const th=localStorage.getItem("debiti-theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
+const K="debiti-v1";let S=null,open=null;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.debts)S=JSON.parse(JSON.stringify(SEED));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=i=>document.getElementById(i);
+const eur=n=>(n||0).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+const dt=s=>s?new Date(s+"T00:00:00").toLocaleDateString("it-IT",{day:"2-digit",month:"short",year:"numeric"}):"—";
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function calc(d){
+ if(d.plan){const u=d.plan.filter(x=>!x.p);
+  return{r:u.reduce((s,x)=>s+x.a,0),pd:d.plan.filter(x=>x.p).reduce((s,x)=>s+x.a,0),rem:u.reduce((s,x)=>s+(x.n||1),0),next:u.find(x=>x.d)||null}}
+ return{r:d.resid,pd:d.paid,rem:d.rem,next:null}}
+function st(c){return c.r<.005?["Saldato","ok"]:c.rem<=3?["In scadenza","warn"]:["In corso",""]}
+function when(s){const t=today();return s<t?'<span class="bad">Scaduta · '+dt(s)+"</span>":s===t?'<span class="warn">Oggi</span>':dt(s)}
+function render(){
+ const cs=S.debts.map(d=>({d,c:calc(d)}));
+ const act=cs.filter(x=>x.c.r>.005),rates=act.reduce((s,x)=>s+x.d.rata,0),tot=act.reduce((s,x)=>s+x.c.r,0),paid=cs.reduce((s,x)=>s+x.c.pd,0);
+ const inc=S.income||0,inz=inc?rates/inc*100:0,sal=inc-rates,sem=inz<=30?["ok","sostenibile"]:inz<=50?["warn","da tenere d’occhio"]:["bad","critico"];
+ const up=act.filter(x=>x.c.next).map(x=>({d:x.d,it:x.c.next})).sort((a,b)=>a.it.d<b.it.d?-1:1).slice(0,6);
+ const list=[...cs].sort((a,b)=>(a.c.r<.005)-(b.c.r<.005));
+ $("app").innerHTML=`
+ <div class="card"><div class="mut">Residuo da pagare</div><div class="big">${eur(tot)}</div>
+ <div class="bar"><i style="width:${paid+tot?paid/(paid+tot)*100:0}%"></i></div><div class="mut" style="margin-top:6px">Pagato ${eur(paid)} su ${eur(paid+tot)}</div></div>
+ <div class="grid"><div class="card"><div class="mut">Rate mensili</div><b>${eur(rates)}</b></div>
+ <div class="card"><div class="mut">Entrate nette / mese</div><input type="number" inputmode="decimal" data-f="income" value="${inc}"></div>
+ <div class="card"><div class="mut">Saldo mensile</div><b class="${sal>=0?"ok":"bad"}">${eur(sal)}</b></div>
+ <div class="card"><div class="mut">Incidenza rate</div><b class="${sem[0]}">${inz.toFixed(1)}%</b> <span class="mut">${sem[1]}</span></div></div>
+ <h2 id="prossime">Prossime rate</h2><div class="card">${up.length?up.map(u=>`<div class="rw"><div class="l"><div>${esc(u.d.name)} <span class="mut">· ${esc(u.it.l)}</span></div><div class="mut">${when(u.it.d)}</div></div><b>${eur(u.it.a)}</b><button class="g" data-a="pay" data-id="${u.d.id}" data-i="${u.d.plan.indexOf(u.it)}">Pagata</button></div>`).join(""):'<span class="mut">Nessuna rata con data in programma.</span>'}</div>
+ <h2 id="elenco">Tutti i debiti</h2>${list.length?"":`<div class="card mut">Nessun dato. Apri il menu ☰ e scegli <b>Importa backup JSON</b> per caricare i tuoi debiti, oppure aggiungine uno con <b>+ Nuovo debito</b>.</div>`}${list.map(({d,c})=>{const s=st(c),tt=c.r+c.pd;return`<div class="card item" data-a="open" data-id="${d.id}" style="${c.r<.005?"opacity:.55":""}">
+ <div class="row"><span class="n">${esc(d.name)}</span><span class="pill ${s[1]}">${s[0]}</span></div>
+ <div class="row" style="margin-top:4px"><b>${eur(c.r)}</b><span class="mut">${eur(d.rata)}/mese · ${c.rem} rate</span></div>
+ <div class="bar"><i style="width:${tt?c.pd/tt*100:100}%"></i></div>${d.note?`<div class="mut note" style="margin-top:6px">${esc(d.note)}</div>`:""}</div>`}).join("")}
+ <div class="row"><button data-a="add">+ Nuovo debito</button><button class="g" data-a="reset">Cancella tutti i dati</button></div><h2>Backup</h2><div class="row"><button class="g" data-a="exp">Esporta JSON</button><button class="g" data-a="imp">Importa JSON</button></div><div class="mut" style="margin-top:8px">Salva il backup dopo ogni modifica importante: i dati vivono solo in questo browser.</div>`;
+ if(open)detail();
+}
+function detail(){
+ const d=S.debts.find(x=>x.id===open);if(!d){close();return}
+ const c=calc(d),s=st(c),tt=c.r+c.pd;let body="";
+ if(d.plan){
+  const row=(x,i)=>`<div class="rw"><input type="checkbox" data-a="tog" data-id="${d.id}" data-i="${i}" ${x.p?"checked":""}><div class="l">${esc(x.l)}${x.n>1?" · "+x.n+" rate":""}<div class="mut">${dt(x.d)}</div></div><b>${eur(x.a)}</b></div>`;
+  const U=d.plan.map((x,i)=>[x,i]).filter(z=>!z[0].p),P=d.plan.map((x,i)=>[x,i]).filter(z=>z[0].p);
+  body=`<h2>Da pagare (${U.length})</h2><div class="card">${U.map(z=>row(...z)).join("")||'<span class="mut">Tutto pagato.</span>'}</div>
+  <details class="card"><summary>Già pagate (${P.length})</summary>${P.map(z=>row(...z)).join("")}</details>`;
+ }else{
+  body=`<div class="card"><label>Residuo (€)</label><input type="number" inputmode="decimal" data-f="resid" data-id="${d.id}" value="${d.resid}">
+  <label>Rata mensile (€)</label><input type="number" inputmode="decimal" data-f="rata" data-id="${d.id}" value="${d.rata}">
+  <label>Rate rimanenti</label><input type="number" inputmode="numeric" data-f="rem" data-id="${d.id}" value="${d.rem}">
+  <label>Già pagato (€)</label><input type="number" inputmode="decimal" data-f="paid" data-id="${d.id}" value="${d.paid}">
+  <label>Scadenza finale</label><input type="date" data-f="due" data-id="${d.id}" value="${d.due||""}">
+  <label>Note</label><input data-f="note" data-id="${d.id}" value="${esc(d.note)}">
+  <div style="margin-top:12px"><button data-a="payman" data-id="${d.id}">Registra rata pagata (−${eur(d.rata)})</button></div></div>`;
+ }
+ $("det").innerHTML=`<div class="row" style="margin-bottom:10px"><button class="g" data-a="close">‹ Indietro</button><span class="pill ${s[1]}">${s[0]}</span></div>
+ <label>Nome</label><input data-f="name" data-id="${d.id}" value="${esc(d.name)}">
+ <div class="card" style="margin-top:12px"><div class="mut">Residuo</div><div class="big">${eur(c.r)}</div><div class="bar"><i style="width:${tt?c.pd/tt*100:100}%"></i></div>
+ <div class="mut" style="margin-top:6px">Pagato ${eur(c.pd)} · ${c.rem} rate rimanenti · ${eur(d.rata)}/mese</div></div>${body}
+ <div style="margin-top:12px"><button class="d" data-a="del" data-id="${d.id}">Elimina debito</button></div>`;
+ $("sheet").style.display="block";
+}
+function close(){open=null;$("sheet").style.display="none";render()}
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-a]");if(!t)return;
+ const a=t.dataset.a,id=t.dataset.id,d=S.debts.find(x=>x.id===id),i=+t.dataset.i;
+ if(t.closest("#drawer"))$("drawer").classList.remove("on");
+ if(a==="menu"){$("drawer").classList.toggle("on");return}
+ if(a==="closem")return;
+ if(a==="theme"){const h=document.documentElement,dk=h.dataset.theme?h.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;h.dataset.theme=dk?"light":"dark";try{localStorage.setItem("debiti-theme",h.dataset.theme)}catch(x){}return}
+ if(a==="gotop"||a==="gop"||a==="god"){if(open){open=null;$("sheet").style.display="none"}
+  (a==="gotop"?document.body:$(a==="gop"?"prossime":"elenco")).scrollIntoView({behavior:"smooth"});return}
+ if(a==="exp")return backup();
+ if(a==="imp")return $("impf").click();
+ if(a==="open"){open=id;$("sheet").scrollTop=0;detail();return}
+ if(a==="close")return close();
+ if(a==="pay"&&d)d.plan[i].p=true;
+ if(a==="tog"&&d)d.plan[i].p=t.checked;
+ if(a==="payman"&&d){d.resid=Math.max(0,+(d.resid-d.rata).toFixed(2));d.paid=+(d.paid+d.rata).toFixed(2);d.rem=Math.max(0,d.rem-1)}
+ if(a==="del"&&d){if(!confirm("Eliminare questo debito?"))return;S.debts=S.debts.filter(x=>x!==d);open=null;$("sheet").style.display="none"}
+ if(a==="add"){const n={id:"d"+Date.now(),name:"Nuovo debito",note:"",rata:0,rem:0,due:null,resid:0,paid:0,plan:null};S.debts.push(n);open=n.id;$("sheet").scrollTop=0}
+ if(a==="reset"){if(!confirm("Cancellare tutti i dati? Esporta prima un backup JSON: l’operazione non si può annullare."))return;S=JSON.parse(JSON.stringify(SEED));open=null;$("sheet").style.display="none"}
+ save();render();
+});
+document.addEventListener("change",e=>{
+ const f=e.target.dataset.f;if(!f)return;
+ if(f==="income"){S.income=parseFloat(e.target.value)||0}
+ else{const d=S.debts.find(x=>x.id===e.target.dataset.id);if(!d)return;
+  d[f]=["name","note"].includes(f)?e.target.value:f==="due"?(e.target.value||null):(parseFloat(e.target.value)||0)}
+ save();render();
+});
+async function backup(){
+ const name="debiti-backup-"+today()+".json",txt=JSON.stringify({app:"debiti",versione:1,esportato:new Date().toISOString(),income:S.income,debts:S.debts},null,1);
+ const f=new File([txt],name,{type:"application/json"});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==="AbortError")return}
+ const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1e3);
+}
+$("impf").addEventListener("change",e=>{
+ const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const j=JSON.parse(r.result);
+  if(!j||!Array.isArray(j.debts)||j.debts.some(d=>!d.id||typeof d.name!=="string"))throw 0;
+  if(!confirm("Importare il backup? I dati attuali verranno sostituiti ("+j.debts.length+" debiti)."))return;
+  S={income:+j.income||0,debts:j.debts};open=null;$("sheet").style.display="none";save();render()
+ }catch(x){alert("File non valido: non sembra un backup di questa app.")}e.target.value=""};
+ r.readAsText(f);
+});
+render();
+</script></body></html>
