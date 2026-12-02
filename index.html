@@ -55,19 +55,20 @@ const dt=s=>s?new Date(s+"T00:00:00").toLocaleDateString("it-IT",{day:"2-digit",
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function calc(d){
- if(d.plan){const u=d.plan.filter(x=>!x.p);
-  return{r:u.reduce((s,x)=>s+x.a,0),pd:d.plan.filter(x=>x.p).reduce((s,x)=>s+x.a,0),rem:u.reduce((s,x)=>s+(x.n||1),0),next:u.find(x=>x.d)||null}}
- return{r:d.resid,pd:d.paid,rem:d.rem,next:null}}
+ if(d.plan){const u=d.plan.filter(x=>!x.p),r=u.reduce((s,x)=>s+x.a,0),it=Math.min(r,u.reduce((s,x)=>s+(x.i||0),0));
+  return{r,it,cap:r-it,pd:d.plan.filter(x=>x.p).reduce((s,x)=>s+x.a,0),rem:u.reduce((s,x)=>s+(x.n||1),0),next:u.find(x=>x.d)||null}}
+ const it=Math.min(d.resid,Math.max(0,d.int||0));
+ return{r:d.resid,it,cap:d.resid-it,pd:d.paid,rem:d.rem,next:null}}
 function st(c){return c.r<.005?["Saldato","ok"]:c.rem<=3?["In scadenza","warn"]:["In corso",""]}
 function when(s){const t=today();return s<t?'<span class="bad">Scaduta · '+dt(s)+"</span>":s===t?'<span class="warn">Oggi</span>':dt(s)}
 function render(){
  const cs=S.debts.map(d=>({d,c:calc(d)}));
- const act=cs.filter(x=>x.c.r>.005),rates=act.reduce((s,x)=>s+x.d.rata,0),tot=act.reduce((s,x)=>s+x.c.r,0),paid=cs.reduce((s,x)=>s+x.c.pd,0);
+ const act=cs.filter(x=>x.c.r>.005),rates=act.reduce((s,x)=>s+x.d.rata,0),tot=act.reduce((s,x)=>s+x.c.r,0),paid=cs.reduce((s,x)=>s+x.c.pd,0),capT=act.reduce((s,x)=>s+x.c.cap,0),itT=act.reduce((s,x)=>s+x.c.it,0);
  const inc=S.income||0,inz=inc?rates/inc*100:0,sal=inc-rates,sem=inz<=30?["ok","sostenibile"]:inz<=50?["warn","da tenere d’occhio"]:["bad","critico"];
  const up=act.filter(x=>x.c.next).map(x=>({d:x.d,it:x.c.next})).sort((a,b)=>a.it.d<b.it.d?-1:1).slice(0,6);
  const list=[...cs].sort((a,b)=>(a.c.r<.005)-(b.c.r<.005));
  $("app").innerHTML=`
- <div class="card"><div class="mut">Residuo da pagare</div><div class="big">${eur(tot)}</div>
+ <div class="card"><div class="mut">Residuo da pagare</div><div class="big">${eur(tot)}</div><div class="grid" style="margin-top:10px"><div><div class="mut">Capitale residuo</div><b>${eur(capT)}</b></div><div><div class="mut">Interessi residui</div><b>${eur(itT)}</b></div></div>
  <div class="bar"><i style="width:${paid+tot?paid/(paid+tot)*100:0}%"></i></div><div class="mut" style="margin-top:6px">Pagato ${eur(paid)} su ${eur(paid+tot)}</div></div>
  <div class="grid"><div class="card"><div class="mut">Rate mensili</div><b>${eur(rates)}</b></div>
  <div class="card"><div class="mut">Entrate nette / mese</div><input type="number" inputmode="decimal" data-f="income" value="${inc}"></div>
@@ -76,7 +77,7 @@ function render(){
  <h2 id="prossime">Prossime rate</h2><div class="card">${up.length?up.map(u=>`<div class="rw"><div class="l"><div>${esc(u.d.name)} <span class="mut">· ${esc(u.it.l)}</span></div><div class="mut">${when(u.it.d)}</div></div><b>${eur(u.it.a)}</b><button class="g" data-a="pay" data-id="${u.d.id}" data-i="${u.d.plan.indexOf(u.it)}">Pagata</button></div>`).join(""):'<span class="mut">Nessuna rata con data in programma.</span>'}</div>
  <h2 id="elenco">Tutti i debiti</h2>${list.length?"":`<div class="card mut">Nessun dato. Apri il menu ☰ e scegli <b>Importa backup JSON</b> per caricare i tuoi debiti, oppure aggiungine uno con <b>+ Nuovo debito</b>.</div>`}${list.map(({d,c})=>{const s=st(c),tt=c.r+c.pd;return`<div class="card item" data-a="open" data-id="${d.id}" style="${c.r<.005?"opacity:.55":""}">
  <div class="row"><span class="n">${esc(d.name)}</span><span class="pill ${s[1]}">${s[0]}</span></div>
- <div class="row" style="margin-top:4px"><b>${eur(c.r)}</b><span class="mut">${eur(d.rata)}/mese · ${c.rem} rate</span></div>
+ <div class="row" style="margin-top:4px"><b>${eur(c.r)}</b><span class="mut">${eur(d.rata)}/mese · ${c.rem} rate</span></div>${c.it>.004?`<div class="mut">capitale ${eur(c.cap)} · interessi ${eur(c.it)}</div>`:""}
  <div class="bar"><i style="width:${tt?c.pd/tt*100:100}%"></i></div>${d.note?`<div class="mut note" style="margin-top:6px">${esc(d.note)}</div>`:""}</div>`}).join("")}
  <div class="row"><button data-a="add">+ Nuovo debito</button><button class="g" data-a="reset">Cancella tutti i dati</button></div><h2>Backup</h2><div class="row"><button class="g" data-a="exp">Esporta JSON</button><button class="g" data-a="imp">Importa JSON</button></div><div class="mut" style="margin-top:8px">Salva il backup dopo ogni modifica importante: i dati vivono solo in questo browser.</div>`;
  if(open)detail();
@@ -85,7 +86,7 @@ function detail(){
  const d=S.debts.find(x=>x.id===open);if(!d){close();return}
  const c=calc(d),s=st(c),tt=c.r+c.pd;let body="";
  if(d.plan){
-  const row=(x,i)=>`<div class="rw"><input type="checkbox" data-a="tog" data-id="${d.id}" data-i="${i}" ${x.p?"checked":""}><div class="l">${esc(x.l)}${x.n>1?" · "+x.n+" rate":""}<div class="mut">${dt(x.d)}</div></div><b>${eur(x.a)}</b></div>`;
+  const row=(x,i)=>`<div class="rw"><input type="checkbox" data-a="tog" data-id="${d.id}" data-i="${i}" ${x.p?"checked":""}><div class="l">${esc(x.l)}${x.n>1?" · "+x.n+" rate":""}<div class="mut">${dt(x.d)}${x.i?" · di cui interessi "+eur(x.i):""}</div></div><b>${eur(x.a)}</b></div>`;
   const U=d.plan.map((x,i)=>[x,i]).filter(z=>!z[0].p),P=d.plan.map((x,i)=>[x,i]).filter(z=>z[0].p);
   body=`<h2>Da pagare (${U.length})</h2><div class="card">${U.map(z=>row(...z)).join("")||'<span class="mut">Tutto pagato.</span>'}</div>
   <details class="card"><summary>Già pagate (${P.length})</summary>${P.map(z=>row(...z)).join("")}</details>`;
@@ -93,6 +94,7 @@ function detail(){
   body=`<div class="card"><label>Residuo (€)</label><input type="number" inputmode="decimal" data-f="resid" data-id="${d.id}" value="${d.resid}">
   <label>Rata mensile (€)</label><input type="number" inputmode="decimal" data-f="rata" data-id="${d.id}" value="${d.rata}">
   <label>Rate rimanenti</label><input type="number" inputmode="numeric" data-f="rem" data-id="${d.id}" value="${d.rem}">
+  <label>Interessi ancora da pagare (€)</label><input type="number" inputmode="decimal" data-f="int" data-id="${d.id}" value="${d.int||0}">
   <label>Già pagato (€)</label><input type="number" inputmode="decimal" data-f="paid" data-id="${d.id}" value="${d.paid}">
   <label>Scadenza finale</label><input type="date" data-f="due" data-id="${d.id}" value="${d.due||""}">
   <label>Note</label><input data-f="note" data-id="${d.id}" value="${esc(d.note)}">
@@ -100,7 +102,7 @@ function detail(){
  }
  $("det").innerHTML=`<div class="row" style="margin-bottom:10px"><button class="g" data-a="close">‹ Indietro</button><span class="pill ${s[1]}">${s[0]}</span></div>
  <label>Nome</label><input data-f="name" data-id="${d.id}" value="${esc(d.name)}">
- <div class="card" style="margin-top:12px"><div class="mut">Residuo</div><div class="big">${eur(c.r)}</div><div class="bar"><i style="width:${tt?c.pd/tt*100:100}%"></i></div>
+ <div class="card" style="margin-top:12px"><div class="mut">Residuo</div><div class="big">${eur(c.r)}</div><div class="mut">di cui capitale <b>${eur(c.cap)}</b> · interessi <b>${eur(c.it)}</b></div><div class="bar"><i style="width:${tt?c.pd/tt*100:100}%"></i></div>
  <div class="mut" style="margin-top:6px">Pagato ${eur(c.pd)} · ${c.rem} rate rimanenti · ${eur(d.rata)}/mese</div></div>${body}
  <div style="margin-top:12px"><button class="d" data-a="del" data-id="${d.id}">Elimina debito</button></div>`;
  $("sheet").style.display="block";
@@ -121,7 +123,7 @@ document.addEventListener("click",e=>{
  if(a==="close")return close();
  if(a==="pay"&&d)d.plan[i].p=true;
  if(a==="tog"&&d)d.plan[i].p=t.checked;
- if(a==="payman"&&d){d.resid=Math.max(0,+(d.resid-d.rata).toFixed(2));d.paid=+(d.paid+d.rata).toFixed(2);d.rem=Math.max(0,d.rem-1)}
+ if(a==="payman"&&d){const o=d.resid;d.resid=Math.max(0,+(d.resid-d.rata).toFixed(2));if(o>0)d.int=+((d.int||0)*d.resid/o).toFixed(2);d.paid=+(d.paid+d.rata).toFixed(2);d.rem=Math.max(0,d.rem-1)}
  if(a==="del"&&d){if(!confirm("Eliminare questo debito?"))return;S.debts=S.debts.filter(x=>x!==d);open=null;$("sheet").style.display="none"}
  if(a==="add"){const n={id:"d"+Date.now(),name:"Nuovo debito",note:"",rata:0,rem:0,due:null,resid:0,paid:0,plan:null};S.debts.push(n);open=n.id;$("sheet").scrollTop=0}
  if(a==="reset"){if(!confirm("Cancellare tutti i dati? Esporta prima un backup JSON: l’operazione non si può annullare."))return;S=JSON.parse(JSON.stringify(SEED));open=null;$("sheet").style.display="none"}
